@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eeece5">
+  <title>DNA: Structure and Function — Biology 3201</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #eeece5;
+      --ink: #302f2a;
+      --muted: #77746b;
+      --rule: #d3d0c5;
+      --sage: #7d927a;
+      --clay: #bd7866;
+      --slate: #77909c;
+      --ochre: #c39d53;
+      --sugar: #d9c9a9;
+      --phosphate: #92958c;
+      font-family: Arial, Helvetica, sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 1.6; }
+    .page { width: min(1120px, calc(100% - 72px)); margin: 0 auto; }
+    main { padding-bottom: 34px; }
+    h1, h2, h3, p { margin-top: 0; }
+    .intro { max-width: 760px; padding: 42px 0 34px; }
+    .subtitle { margin: 0 0 9px; color: var(--muted); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+    h1 { margin: 0 0 12px; font-size: clamp(36px, 5.2vw, 52px); font-weight: 500; letter-spacing: -.045em; line-height: 1.08; }
+    .intro-copy { max-width: 655px; margin: 0; color: #5c5952; font-size: 16px; line-height: 1.7; }
+    .section { padding: 32px 0 37px; border-top: 1px solid var(--rule); }
+    .section-heading { margin-bottom: 18px; }
+    h2 { margin: 0; font-size: 25px; font-weight: 500; letter-spacing: -.03em; line-height: 1.25; }
+    .model-section { padding-top: 27px; }
+    .model-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 15px; }
+    .model-head .section-heading { margin-bottom: 0; }
+    .drag-hint { margin: 0; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .model-frame { position: relative; overflow: hidden; background: #e6e3da; border: 1px solid #d4d0c5; }
+    .model-stage { position: relative; width: 100%; height: min(66vw, 650px); min-height: 510px; }
+    #model-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+    .annotation-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .annotation-lines path { fill: none; stroke: #a7a194; stroke-width: 1; stroke-opacity: .83; vector-effect: non-scaling-stroke; }
+    .annotation-lines circle { fill: #827d71; stroke: #e6e3da; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .annotation { position: absolute; z-index: 2; width: 180px; color: #45433d; font-size: 11px; font-weight: 600; line-height: 1.3; pointer-events: none; }
+    .annotation-left { left: 28px; text-align: right; }
+    .annotation-right { right: 28px; text-align: left; }
+    .a-double { top: 12%; }
+    .a-adenine { top: 31%; }
+    .a-bonds { top: 53%; }
+    .a-phosphate { top: 76%; }
+    .a-backbone { top: 19%; }
+    .a-thymine { top: 35%; }
+    .a-cytosine { top: 48%; }
+    .a-guanine { top: 64%; }
+    .a-sugar { top: 81%; }
+    .model-loading { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); padding: 8px 12px; color: #6a675f; background: rgba(238, 236, 229, .9); border: 1px solid #d4d0c5; font-size: 12px; }
+    .model-loading.error { max-width: 320px; text-align: center; line-height: 1.5; }
+    .model-foot { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 13px 0 0; }
+    .legend { display: flex; flex-wrap: wrap; gap: 7px 16px; color: #625f57; font-size: 11px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .swatch { width: 9px; height: 9px; border-radius: 50%; }
+    .pairing-note { margin: 0; color: #625f57; font-size: 11px; text-align: right; }
+    .mobile-labels { display: none; }
+    .parts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; }
+    .part { padding: 13px 0 15px; border-top: 1px solid var(--rule); }
+    .part h3 { margin: 0 0 5px; font-size: 15px; font-weight: 600; }
+    .part p { max-width: 440px; margin: 0; color: #625f57; font-size: 14px; line-height: 1.6; }
+    .structure-copy { max-width: 850px; margin: 0; color: #5b5851; font-size: 15px; line-height: 1.75; }
+    footer { padding: 18px 0 26px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px; }
+    @media (max-width: 800px) {
+      .page { width: min(100% - 40px, 680px); }
+      .intro { padding-top: 36px; }
+      .model-stage { height: 560px; min-height: 480px; }
+      .annotation { width: 125px; font-size: 10px; }
+      .annotation-left { left: 15px; }
+      .annotation-right { right: 15px; }
+    }
+    @media (max-width: 600px) {
+      .page { width: calc(100% - 32px); }
+      .intro { padding: 32px 0 28px; }
+      h1 { font-size: 38px; }
+      .intro-copy { font-size: 15px; }
+      .section { padding: 27px 0 30px; }
+      h2 { font-size: 22px; }
+      .model-head { align-items: start; flex-direction: column; gap: 7px; }
+      .model-stage { height: 460px; min-height: 460px; }
+      .annotation, .annotation-lines { display: none; }
+      .model-foot { align-items: start; flex-direction: column; gap: 9px; }
+      .pairing-note { text-align: left; }
+      .mobile-labels { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 0; padding: 0; list-style: none; color: #625f57; font-size: 10px; }
+      .mobile-labels li::before { content: '— '; color: #999487; }
+      .parts-grid { grid-template-columns: 1fr; }
+      .structure-copy { font-size: 14px; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="page">
+    <main>
+      <section class="intro" aria-labelledby="page-title">
+        <p class="subtitle">Biology 3201 — DNA Model Project</p>
+        <h1 id="page-title">DNA: Structure and Function</h1>
+        <p class="intro-copy">DNA is a molecule that stores the instructions cells need. These instructions help cells make proteins and do their jobs. DNA has two strands that twist into a double helix, with matching bases joining them in the middle.</p>
+      </section>
+
+      <section class="section model-section" aria-labelledby="model-title">
+        <div class="model-head">
+          <div class="section-heading"><h2 id="model-title">3D DNA Model</h2></div>
+          <p class="drag-hint">Drag the model to turn it · 12 base pairs</p>
+        </div>
+        <div class="model-frame">
+          <div class="model-stage" id="model-stage" role="img" aria-label="Interactive 3D DNA model with twelve colour-coded, correctly paired bases. It shows the sugar-phosphate backbone and hydrogen bonds.">
+            <canvas id="model-canvas"></canvas>
+            <svg class="annotation-lines" id="annotation-lines" aria-hidden="true"></svg>
+            <div class="annotation annotation-left a-double" data-anchor="double">Double helix</div>
+            <div class="annotation annotation-left a-adenine" data-anchor="adenine">Adenine</div>
+            <div class="annotation annotation-left a-bonds" data-anchor="bonds">Hydrogen bonds</div>
+            <div class="annotation annotation-left a-phosphate" data-anchor="phosphate">Phosphate group</div>
+            <div class="annotation annotation-right a-backbone" data-anchor="backbone">Sugar-phosphate backbone</div>
+            <div class="annotation annotation-right a-thymine" data-anchor="thymine">Thymine</div>
+            <div class="annotation annotation-right a-cytosine" data-anchor="cytosine">Cytosine</div>
+            <div class="annotation annotation-right a-guanine" data-anchor="guanine">Guanine</div>
+            <div class="annotation annotation-right a-sugar" data-anchor="sugar">Deoxyribose sugar</div>
+            <div class="model-loading" id="model-loading">Preparing the 3D model…</div>
+          </div>
+        </div>
+        <div class="model-foot">
+          <div class="legend" aria-label="Base colour legend">
+            <span class="legend-item"><span class="swatch" style="background:var(--sage)"></span>Adenine</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--clay)"></span>Thymine</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--slate)"></span>Cytosine</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--ochre)"></span>Guanine</span>
+          </div>
+          <p class="pairing-note">Adenine pairs with Thymine (2 hydrogen bonds); Cytosine pairs with Guanine (3).</p>
+        </div>
+        <ul class="mobile-labels" aria-label="Parts labelled in the model">
+          <li>Double helix</li><li>Adenine</li><li>Thymine</li><li>Cytosine</li><li>Guanine</li>
+          <li>Deoxyribose sugar</li><li>Phosphate group</li><li>Hydrogen bonds</li><li>Sugar-phosphate backbone</li>
+        </ul>
+      </section>
+
+      <section class="section" aria-labelledby="parts-title">
+        <div class="section-heading">
+          <h2 id="parts-title">What Each Part Represents</h2>
+        </div>
+        <div class="parts-grid">
+          <article class="part">
+            <h3>Deoxyribose Sugar</h3>
+            <p>Deoxyribose is the five-carbon sugar in each nucleotide. It connects a base to the backbone.</p>
+          </article>
+          <article class="part">
+            <h3>Phosphate Groups</h3>
+            <p>Phosphate groups link the sugars along each strand. Together, the sugars and phosphates make the backbone.</p>
+          </article>
+          <article class="part">
+            <h3>Nitrogen Bases</h3>
+            <p>The four bases are adenine (A), thymine (T), cytosine (C), and guanine (G). Their order stores genetic information.</p>
+          </article>
+          <article class="part">
+            <h3>Hydrogen Bonds</h3>
+            <p>Hydrogen bonds join the bases across the two strands. A–T has two bonds, and C–G has three.</p>
+          </article>
+          <article class="part">
+            <h3>Sugar-Phosphate Backbone</h3>
+            <p>Alternating sugars and phosphate groups make the outer sides of DNA. This backbone supports the molecule.</p>
+          </article>
+          <article class="part">
+            <h3>Double Helix</h3>
+            <p>The two DNA strands wrap around each other to form a double helix.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="function-title">
+        <div class="section-heading">
+          <h2 id="function-title">How DNA's Structure Relates to Its Function</h2>
+        </div>
+        <p class="structure-copy">DNA stores genetic information in the order of its bases. Cells use this information as instructions for making proteins. When DNA copies itself, each strand guides a new one: A pairs with T, and C pairs with G. This complementary base pairing helps make an accurate copy. The sugar-phosphate backbone supports each strand, and the double-helix shape keeps the two strands together. DNA is copied when cells divide, so each new cell gets the information it needs. DNA is also passed from parents to offspring.</p>
+      </section>
+
+      <section class="section" aria-labelledby="conclusion-title">
+        <div class="section-heading">
+          <h2 id="conclusion-title">Conclusion</h2>
+        </div>
+        <p class="structure-copy">The double helix keeps DNA's instructions organized and helps the cell copy them. Matching base pairs let genetic information pass to new cells and from parents to offspring.</p>
+      </section>
+    </main>
+    <footer>By Vihan, Joji, Raine, and Logan</footer>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const stage = document.getElementById('model-stage');
+    const canvas = document.getElementById('model-canvas');
+    const loading = document.getElementById('model-loading');
+    const svg = document.getElementById('annotation-lines');
+    const colors = {
+      A: 0x7d927a,
+      T: 0xbd7866,
+      C: 0x77909c,
+      G: 0xc39d53,
+      sugar: 0xd9c9a9,
+      phosphate: 0x92958c,
+      bond: 0x8f8a7f,
+    };
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xe6e3da);
+
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.set(8.2, 5.0, 11.8);
+    camera.lookAt(0, 0, 0);
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    } catch (error) {
+      loading.textContent = 'This browser could not start the 3D view. The labelled model parts are described below.';
+      loading.classList.add('error');
+      throw error;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    scene.add(new THREE.HemisphereLight(0xfffcf4, 0xaaa495, 2.0));
+    const keyLight = new THREE.DirectionalLight(0xfff8ec, 3.0);
+    keyLight.position.set(-4.5, 8, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -6;
+    keyLight.shadow.camera.right = 6;
+    keyLight.shadow.camera.top = 7;
+    keyLight.shadow.camera.bottom = -7;
+    keyLight.shadow.bias = -0.0003;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0xdce2e0, 1.15);
+    fillLight.position.set(6, 3, -5);
+    scene.add(fillLight);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(100, 100),
+      new THREE.MeshStandardMaterial({ color: 0xe6e3da, roughness: 0.98 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -3.30;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const model = new THREE.Group();
+    model.rotation.y = -0.18;
+    scene.add(model);
+    const anchors = {};
+    const helix = { count: 12, rise: 0.55, radius: 1.48, turn: (Math.PI * 2) / 10.5, start: -3.025 };
+    const pairs = [
+      ['A', 'T'], ['C', 'G'], ['A', 'T'], ['C', 'G'], ['A', 'T'], ['C', 'G'],
+      ['A', 'T'], ['C', 'G'], ['A', 'T'], ['C', 'G'], ['A', 'T'], ['C', 'G']
+    ];
+
+    function material(color, roughness) {
+      return new THREE.MeshStandardMaterial({ color, roughness: roughness == null ? 0.62 : roughness, metalness: 0.015 });
+    }
+    function pointOnStrand(index, strand) {
+      const angle = index * helix.turn + strand * Math.PI;
+      return new THREE.Vector3(Math.cos(angle) * helix.radius, helix.start + index * helix.rise, Math.sin(angle) * helix.radius);
+    }
+    function cylinderBetween(a, b, radius, mat, radialSegments) {
+      const delta = new THREE.Vector3().subVectors(b, a);
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), radialSegments || 10), mat);
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    function ball(radius, mat, segments) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, segments || 20, segments || 14), mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    function makeSugar(center, angle) {
+      const group = new THREE.Group();
+      group.position.copy(center);
+      group.rotation.y = -angle;
+      const sugarMat = material(colors.sugar, 0.5);
+      const vertices = [];
+      for (let n = 0; n < 5; n++) {
+        const a = (Math.PI * 2 * n) / 5 + Math.PI / 2;
+        vertices.push(new THREE.Vector3(Math.cos(a) * 0.205, 0, Math.sin(a) * 0.205));
+      }
+      for (let n = 0; n < 5; n++) {
+        const from = vertices[n];
+        const to = vertices[(n + 1) % 5];
+        group.add(cylinderBetween(from, to, 0.044, sugarMat, 8));
+        const atom = ball(0.075, sugarMat, 14);
+        atom.position.copy(from);
+        group.add(atom);
+      }
+      const centerAtom = ball(0.055, sugarMat, 12);
+      centerAtom.position.set(-0.02, 0.015, 0.015);
+      group.add(centerAtom);
+      model.add(group);
+      return group;
+    }
+    function makePhosphate(center, angle) {
+      const group = new THREE.Group();
+      group.position.copy(center);
+      group.rotation.y = -angle;
+      const pMat = material(colors.phosphate, 0.55);
+      const centerAtom = ball(0.112, pMat, 16);
+      group.add(centerAtom);
+      const offsets = [
+        new THREE.Vector3(0.19, 0.025, 0), new THREE.Vector3(-0.19, -0.025, 0),
+        new THREE.Vector3(0, 0.03, 0.19), new THREE.Vector3(0, -0.03, -0.19)
+      ];
+      offsets.forEach((offset) => {
+        const oxygen = ball(0.058, pMat, 12);
+        oxygen.position.copy(offset);
+        group.add(cylinderBetween(new THREE.Vector3(), offset, 0.025, pMat, 7));
+        group.add(oxygen);
+      });
+      model.add(group);
+      return group;
+    }
+    function polygonRing(sides, length, width, xOffset, mat) {
+      const shape = new THREE.Shape();
+      for (let i = 0; i < sides; i++) {
+        const a = (Math.PI * 2 * i) / sides + Math.PI / 6;
+        const x = xOffset + Math.cos(a) * length * 0.5;
+        const y = Math.sin(a) * width * 0.5;
+        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+      }
+      shape.closePath();
+      const hole = new THREE.Path();
+      const innerScale = 0.48;
+      for (let i = sides - 1; i >= 0; i--) {
+        const a = (Math.PI * 2 * i) / sides + Math.PI / 6;
+        const x = xOffset + Math.cos(a) * length * 0.5 * innerScale;
+        const y = Math.sin(a) * width * 0.5 * innerScale;
+        if (i === sides - 1) hole.moveTo(x, y); else hole.lineTo(x, y);
+      }
+      hole.closePath();
+      shape.holes.push(hole);
+      const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.10, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.035, bevelThickness: 0.025, curveSegments: 2 });
+      geometry.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.y = 0.015;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+    const letterTextures = {};
+    function letterTexture(letter) {
+      if (letterTextures[letter]) return letterTextures[letter];
+      const sheet = document.createElement('canvas');
+      sheet.width = 128;
+      sheet.height = 128;
+      const ctx = sheet.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = '#37352f';
+      ctx.font = '600 76px Arial, Helvetica, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(letter, 64, 67);
+      const texture = new THREE.CanvasTexture(sheet);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      letterTextures[letter] = texture;
+      return texture;
+    }
+    function makeBase(letter, center, angle) {
+      const group = new THREE.Group();
+      group.position.copy(center);
+      group.rotation.y = -angle;
+      const baseMat = material(colors[letter], 0.48);
+      if (letter === 'A' || letter === 'G') {
+        group.add(polygonRing(6, 0.70, 0.72, 0.14, baseMat));
+        group.add(polygonRing(5, 0.56, 0.59, -0.35, baseMat));
+      } else {
+        group.add(polygonRing(6, 0.86, 0.74, -0.02, baseMat));
+      }
+      const mark = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.20, 0.20),
+        new THREE.MeshBasicMaterial({ map: letterTexture(letter), transparent: true, depthWrite: false, side: THREE.DoubleSide })
+      );
+      mark.rotation.x = -Math.PI / 2;
+      mark.position.set(-0.025, 0.152, 0);
+      group.add(mark);
+      model.add(group);
+      return group;
+    }
+
+    const backboneMat = material(0xc9b995, 0.58);
+    const sugarGroups = [[], []];
+    const phosphateGroups = [[], []];
+    for (let strand = 0; strand < 2; strand++) {
+      const points = [];
+      for (let i = 0; i < helix.count; i++) {
+        const sugarPoint = pointOnStrand(i, strand);
+        points.push(sugarPoint);
+        sugarGroups[strand].push(makeSugar(sugarPoint, i * helix.turn + strand * Math.PI));
+        if (i < helix.count - 1) {
+          const middle = (i + 0.5) * helix.turn + strand * Math.PI;
+          const phosphatePoint = new THREE.Vector3(
+            Math.cos(middle) * helix.radius,
+            helix.start + (i + 0.5) * helix.rise,
+            Math.sin(middle) * helix.radius
+          );
+          points.push(phosphatePoint);
+          phosphateGroups[strand].push(makePhosphate(phosphatePoint, middle));
+        }
+      }
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.28);
+      const backbone = new THREE.Mesh(new THREE.TubeGeometry(curve, 260, 0.058, 12, false), backboneMat);
+      backbone.castShadow = true;
+      backbone.receiveShadow = true;
+      model.add(backbone);
+    }
+
+    const bondMat = material(0x938d80, 0.67);
+    for (let i = 0; i < helix.count; i++) {
+      const angle = i * helix.turn;
+      const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
+      const tangent = new THREE.Vector3(-Math.sin(angle), 0, Math.cos(angle));
+      const firstBase = pairs[i][0];
+      const secondBase = pairs[i][1];
+      const baseCenterA = radial.clone().multiplyScalar(0.70);
+      baseCenterA.y = helix.start + i * helix.rise;
+      const baseCenterB = radial.clone().multiplyScalar(-0.70);
+      baseCenterB.y = baseCenterA.y;
+      const baseA = makeBase(firstBase, baseCenterA, angle);
+      const baseB = makeBase(secondBase, baseCenterB, angle + Math.PI);
+      const sugarA = pointOnStrand(i, 0);
+      const sugarB = pointOnStrand(i, 1);
+      const outerA = radial.clone().multiplyScalar(1.27);
+      const outerB = radial.clone().multiplyScalar(-1.27);
+      outerA.y = sugarA.y;
+      outerB.y = sugarA.y;
+      model.add(cylinderBetween(sugarA, outerA, 0.045, backboneMat, 8));
+      model.add(cylinderBetween(sugarB, outerB, 0.045, backboneMat, 8));
+
+      const bonds = firstBase === 'A' ? 2 : 3;
+      for (let bond = 0; bond < bonds; bond++) {
+        const across = bonds === 2 ? (bond - 0.5) * 0.24 : (bond - 1) * 0.22;
+        const start = radial.clone().multiplyScalar(0.23).add(tangent.clone().multiplyScalar(across));
+        const end = radial.clone().multiplyScalar(-0.23).add(tangent.clone().multiplyScalar(across));
+        start.y = sugarA.y;
+        end.y = sugarA.y;
+        model.add(cylinderBetween(start, end, 0.023, bondMat, 8));
+      }
+      if (i === 5) {
+        anchors.bonds = radial.clone().multiplyScalar(0.05);
+        anchors.bonds.y = sugarA.y;
+      }
+      if (i === 6) {
+        anchors.adenine = pairs[i][0] === 'A' ? baseA.position.clone() : null;
+        anchors.thymine = pairs[i][1] === 'T' ? baseB.position.clone() : null;
+      }
+      if (i === 7) {
+        anchors.cytosine = pairs[i][0] === 'C' ? baseA.position.clone() : baseB.position.clone();
+        anchors.guanine = pairs[i][1] === 'G' ? baseB.position.clone() : baseA.position.clone();
+      }
+    }
+    anchors.backbone = sugarGroups[0][3].position.clone();
+    anchors.sugar = sugarGroups[1][8].position.clone();
+    anchors.phosphate = phosphateGroups[0][6].position.clone();
+    anchors.double = new THREE.Vector3(-1.2, 3.0, 0.15);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = false;
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.minPolarAngle = Math.PI * 0.22;
+    controls.maxPolarAngle = Math.PI * 0.78;
+    controls.rotateSpeed = 0.48;
+    controls.target.set(0, 0, 0);
+    controls.update();
+    renderer.domElement.style.cursor = 'grab';
+
+    function renderScene() {
+      renderer.render(scene, camera);
+      drawAnnotations();
+    }
+    controls.addEventListener('change', renderScene);
+
+    function resize() {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderScene();
+    }
+    function drawAnnotations() {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      if (!width || !height) return;
+      svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const stageRect = stage.getBoundingClientRect();
+      document.querySelectorAll('.annotation[data-anchor]').forEach((label) => {
+        const anchor = anchors[label.dataset.anchor];
+        if (!anchor) return;
+        const projected = anchor.clone().applyMatrix4(model.matrixWorld).project(camera);
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+        const rect = label.getBoundingClientRect();
+        const isLeft = label.classList.contains('annotation-left');
+        const labelX = isLeft ? rect.right - stageRect.left : rect.left - stageRect.left;
+        const labelY = rect.top - stageRect.top + rect.height * 0.5;
+        const elbowX = isLeft ? Math.min(labelX + 28, x - 16) : Math.max(labelX - 28, x + 16);
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', 'M ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' L ' + elbowX.toFixed(1) + ' ' + y.toFixed(1) + ' L ' + elbowX.toFixed(1) + ' ' + labelY.toFixed(1) + ' L ' + labelX.toFixed(1) + ' ' + labelY.toFixed(1));
+        svg.appendChild(path);
+        const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        dot.setAttribute('cx', x.toFixed(1));
+        dot.setAttribute('cy', y.toFixed(1));
+        dot.setAttribute('r', '2.6');
+        svg.appendChild(dot);
+      });
+    }
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(stage);
+    resize();
+    loading.hidden = true;
+  </script>
+</body>
+</html>
