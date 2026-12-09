@@ -232,36 +232,13 @@
       throw error;
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMapping = THREE.NoToneMapping;
 
-    scene.add(new THREE.HemisphereLight(0xfffcf4, 0xaaa495, 2.0));
-    const keyLight = new THREE.DirectionalLight(0xfff8ec, 3.0);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0xd7d2c6, 1.1));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.45);
     keyLight.position.set(-4.5, 8, 6);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.left = -6;
-    keyLight.shadow.camera.right = 6;
-    keyLight.shadow.camera.top = 7;
-    keyLight.shadow.camera.bottom = -7;
-    keyLight.shadow.bias = -0.0003;
-    keyLight.shadow.radius = 4;
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(0xdce2e0, 1.15);
-    fillLight.position.set(6, 3, -5);
-    scene.add(fillLight);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(100, 100),
-      new THREE.MeshStandardMaterial({ color: 0xe6e3da, roughness: 0.98 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -3.30;
-    ground.receiveShadow = true;
-    scene.add(ground);
 
     const model = new THREE.Group();
     model.rotation.y = -0.18;
@@ -274,7 +251,7 @@
     ];
 
     function material(color, roughness) {
-      return new THREE.MeshStandardMaterial({ color, roughness: roughness == null ? 0.62 : roughness, metalness: 0.015 });
+      return new THREE.MeshLambertMaterial({ color });
     }
     function pointOnStrand(index, strand) {
       const angle = index * helix.turn + strand * Math.PI;
@@ -285,37 +262,16 @@
       const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), radialSegments || 10), mat);
       mesh.position.copy(a).add(b).multiplyScalar(0.5);
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
-    }
-    function ball(radius, mat, segments) {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, segments || 20, segments || 14), mat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
       return mesh;
     }
     function makeSugar(center, angle) {
       const group = new THREE.Group();
       group.position.copy(center);
       group.rotation.y = -angle;
-      const sugarMat = material(colors.sugar, 0.5);
-      const vertices = [];
-      for (let n = 0; n < 5; n++) {
-        const a = (Math.PI * 2 * n) / 5 + Math.PI / 2;
-        vertices.push(new THREE.Vector3(Math.cos(a) * 0.205, 0, Math.sin(a) * 0.205));
-      }
-      for (let n = 0; n < 5; n++) {
-        const from = vertices[n];
-        const to = vertices[(n + 1) % 5];
-        group.add(cylinderBetween(from, to, 0.044, sugarMat, 8));
-        const atom = ball(0.075, sugarMat, 14);
-        atom.position.copy(from);
-        group.add(atom);
-      }
-      const centerAtom = ball(0.055, sugarMat, 12);
-      centerAtom.position.set(-0.02, 0.015, 0.015);
-      group.add(centerAtom);
+      group.add(new THREE.Mesh(
+        new THREE.CylinderGeometry(0.22, 0.22, 0.13, 5),
+        material(colors.sugar)
+      ));
       model.add(group);
       return group;
     }
@@ -323,48 +279,12 @@
       const group = new THREE.Group();
       group.position.copy(center);
       group.rotation.y = -angle;
-      const pMat = material(colors.phosphate, 0.55);
-      const centerAtom = ball(0.112, pMat, 16);
-      group.add(centerAtom);
-      const offsets = [
-        new THREE.Vector3(0.19, 0.025, 0), new THREE.Vector3(-0.19, -0.025, 0),
-        new THREE.Vector3(0, 0.03, 0.19), new THREE.Vector3(0, -0.03, -0.19)
-      ];
-      offsets.forEach((offset) => {
-        const oxygen = ball(0.058, pMat, 12);
-        oxygen.position.copy(offset);
-        group.add(cylinderBetween(new THREE.Vector3(), offset, 0.025, pMat, 7));
-        group.add(oxygen);
-      });
+      group.add(new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.17),
+        material(colors.phosphate)
+      ));
       model.add(group);
       return group;
-    }
-    function polygonRing(sides, length, width, xOffset, mat) {
-      const shape = new THREE.Shape();
-      for (let i = 0; i < sides; i++) {
-        const a = (Math.PI * 2 * i) / sides + Math.PI / 6;
-        const x = xOffset + Math.cos(a) * length * 0.5;
-        const y = Math.sin(a) * width * 0.5;
-        if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
-      }
-      shape.closePath();
-      const hole = new THREE.Path();
-      const innerScale = 0.48;
-      for (let i = sides - 1; i >= 0; i--) {
-        const a = (Math.PI * 2 * i) / sides + Math.PI / 6;
-        const x = xOffset + Math.cos(a) * length * 0.5 * innerScale;
-        const y = Math.sin(a) * width * 0.5 * innerScale;
-        if (i === sides - 1) hole.moveTo(x, y); else hole.lineTo(x, y);
-      }
-      hole.closePath();
-      shape.holes.push(hole);
-      const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.10, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: 0.035, bevelThickness: 0.025, curveSegments: 2 });
-      geometry.rotateX(-Math.PI / 2);
-      const mesh = new THREE.Mesh(geometry, mat);
-      mesh.position.y = 0.015;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      return mesh;
     }
     const letterTextures = {};
     function letterTexture(letter) {
@@ -388,19 +308,14 @@
       const group = new THREE.Group();
       group.position.copy(center);
       group.rotation.y = -angle;
-      const baseMat = material(colors[letter], 0.48);
-      if (letter === 'A' || letter === 'G') {
-        group.add(polygonRing(6, 0.70, 0.72, 0.14, baseMat));
-        group.add(polygonRing(5, 0.56, 0.59, -0.35, baseMat));
-      } else {
-        group.add(polygonRing(6, 0.86, 0.74, -0.02, baseMat));
-      }
+      const baseMat = material(colors[letter]);
+      group.add(new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.18, 0.30), baseMat));
       const mark = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.20, 0.20),
+        new THREE.PlaneGeometry(0.25, 0.22),
         new THREE.MeshBasicMaterial({ map: letterTexture(letter), transparent: true, depthWrite: false, side: THREE.DoubleSide })
       );
       mark.rotation.x = -Math.PI / 2;
-      mark.position.set(-0.025, 0.152, 0);
+      mark.position.set(0, 0.098, 0);
       group.add(mark);
       model.add(group);
       return group;
@@ -427,13 +342,11 @@
         }
       }
       const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.28);
-      const backbone = new THREE.Mesh(new THREE.TubeGeometry(curve, 260, 0.058, 12, false), backboneMat);
-      backbone.castShadow = true;
-      backbone.receiveShadow = true;
+      const backbone = new THREE.Mesh(new THREE.TubeGeometry(curve, 150, 0.048, 8, false), backboneMat);
       model.add(backbone);
     }
 
-    const bondMat = material(0x938d80, 0.67);
+    const bondMat = material(0x827d72);
     for (let i = 0; i < helix.count; i++) {
       const angle = i * helix.turn;
       const radial = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
@@ -448,8 +361,8 @@
       const baseB = makeBase(secondBase, baseCenterB, angle + Math.PI);
       const sugarA = pointOnStrand(i, 0);
       const sugarB = pointOnStrand(i, 1);
-      const outerA = radial.clone().multiplyScalar(1.27);
-      const outerB = radial.clone().multiplyScalar(-1.27);
+      const outerA = radial.clone().multiplyScalar(1.31);
+      const outerB = radial.clone().multiplyScalar(-1.31);
       outerA.y = sugarA.y;
       outerB.y = sugarA.y;
       model.add(cylinderBetween(sugarA, outerA, 0.045, backboneMat, 8));
@@ -457,12 +370,12 @@
 
       const bonds = firstBase === 'A' ? 2 : 3;
       for (let bond = 0; bond < bonds; bond++) {
-        const across = bonds === 2 ? (bond - 0.5) * 0.24 : (bond - 1) * 0.22;
-        const start = radial.clone().multiplyScalar(0.23).add(tangent.clone().multiplyScalar(across));
-        const end = radial.clone().multiplyScalar(-0.23).add(tangent.clone().multiplyScalar(across));
-        start.y = sugarA.y;
-        end.y = sugarA.y;
-        model.add(cylinderBetween(start, end, 0.023, bondMat, 8));
+        const across = bonds === 2 ? (bond - 0.5) * 0.17 : (bond - 1) * 0.17;
+        const start = radial.clone().multiplyScalar(0.16).add(tangent.clone().multiplyScalar(across));
+        const end = radial.clone().multiplyScalar(-0.16).add(tangent.clone().multiplyScalar(across));
+        start.y = sugarA.y + 0.115;
+        end.y = sugarA.y + 0.115;
+        model.add(cylinderBetween(start, end, 0.019, bondMat, 8));
       }
       if (i === 5) {
         anchors.bonds = radial.clone().multiplyScalar(0.05);
